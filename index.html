@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PiCycle — Clean PH, Earn Pi</title>
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<style>
+body{font-family:Arial;background:#f0f7f2;margin:0;padding:0;color:#111}
+header{background:#0a7a42;color:#fff;padding:18px;text-align:center}
+header h1{margin:0} header p{margin:4px 0 0}
+.nav{display:flex;gap:8px;padding:10px;justify-content:center;flex-wrap:wrap}
+.nav button{padding:10px 14px;border:0;border-radius:20px;background:#fff;box-shadow:0 1px 4px #ccc;cursor:pointer;font-weight:bold}
+.card{background:#fff;margin:12px;padding:16px;border-radius:14px;box-shadow:0 1px 5px #ddd}
+.btn{background:#0a7a42;color:#fff;border:0;padding:12px 16px;border-radius:10px;width:100%;font-size:16px;margin-top:8px;cursor:pointer}
+.btn2{background:#6a1b9a}
+input,select{width:100%;padding:11px;margin:6px 0;border:1px solid #ddd;border-radius:10px}
+.vendor{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #eee;padding:10px 0}
+.hidden{display:none}
+.badge{background:#ffe082;padding:4px 8px;border-radius:20px;font-size:12px}
+</style>
+</head>
+<body>
+
+<header>
+<h1>♻️ PiCycle</h1>
+<p>Clean PH, Earn Pi — Port Harcourt</p>
+<p id="userInfo">Not logged in</p>
+</header>
+
+<div class="nav">
+<button onclick="show('home')">🏠 Home</button>
+<button onclick="show('recycle')">♻️ Recycle</button>
+<button onclick="show('market')">🛒 Marketplace</button>
+<button onclick="show('leader')">🏆 Leaderboard</button>
+</div>
+
+<!-- HOME -->
+<div id="home" class="card">
+<h2>Welcome to PiCycle</h2>
+<p>Recycle plastic. Earn Pi. Spend Pi locally.</p>
+<button class="btn" onclick="login()">Login with Pi</button>
+<p><b>Pi Balance:</b> <span id="piBal">0</span> π (Testnet)</p>
+<p><b>KG Recycled:</b> <span id="kg">0</span> KG</p>
+<p><b>Impact:</b> <span id="impact">0 Trees Saved • 0 CO₂ Saved</span></p>
+<p><span class="badge">SDG 11 • SDG 12 • SDG 13</span></p>
+</div>
+
+<!-- RECYCLE -->
+<div id="recycle" class="card hidden">
+<h2>♻️ Recycle & Earn Pi</h2>
+<label>Collection Point</label>
+<select id="point">
+<option>Choba Collection Point</option>
+<option>Uniport Gate</option>
+<option>Alakahia Market</option>
+<option>Rumuokoro Junction</option>
+</select>
+<label>Material</label>
+<select id="material">
+<option value="0.5">Plastic Bottles — 0.5 π / KG</option>
+<option value="0.7">Cans — 0.7 π / KG</option>
+<option value="0.3">Cardboard — 0.3 π / KG</option>
+</select>
+<label>Weight (KG)</label>
+<input id="weight" type="number" placeholder="e.g. 5">
+<label>Upload Photo</label>
+<input type="file" accept="image/*">
+<button class="btn" onclick="submitRecycle()">Submit For Approval → Earn Pi</button>
+<p id="recycleMsg"></p>
+<p style="font-size:13px;color:#666">Demo: Admin approves, then Pi is credited to your Testnet wallet. In full version, QR Scan + Admin approval required.</p>
+</div>
+
+<!-- MARKETPLACE -->
+<div id="market" class="card hidden">
+<h2>🛒 PiCycle Marketplace</h2>
+<p>Spend your earned Pi with real vendors in PH.</p>
+<div class="vendor"><div><b>Mama Nkechi Food</b><br><small>Rice + Chicken — 1.2 π</small></div><button onclick="payPi(1.2,'Mama Nkechi Food')">Pay 1.2 π</button></div>
+<div class="vendor"><div><b>King Barbing Salon</b><br><small>Haircut — 0.8 π</small></div><button onclick="payPi(0.8,'King Barbing Salon')">Pay 0.8 π</button></div>
+<div class="vendor"><div><b>Choba Phone Repair</b><br><small>Screen Fix — 3 π</small></div><button onclick="payPi(3,'Choba Phone Repair')">Pay 3 π</button></div>
+<div class="vendor"><div><b>PH Provisions Store</b><br><small>Provisions Pack — 2.5 π</small></div><button onclick="payPi(2.5,'PH Provisions')">Pay 2.5 π</button></div>
+<p id="payMsg"></p>
+</div>
+
+<!-- LEADERBOARD -->
+<div id="leader" class="card hidden">
+<h2>🏆 Leaderboard — Port Harcourt</h2>
+<p>1. King Jeremiah — 128 KG — 64 π</p>
+<p>2. Adaeze P. — 95 KG — 47.5 π</p>
+<p>3. Chidi O. — 80 KG — 40 π</p>
+<p>4. You — <span id="myKg">0</span> KG</p>
+<p>Top recyclers get bonus Pi every Sunday + Community Clean-Up invites.</p>
+<button class="btn btn2" onclick="alert('Clean-Up Event: Saturday 8am, Choba Roundabout. Come with your PiCycle App!')">Join Saturday Clean-Up</button>
+</div>
+
+<script>
+const Pi = window.Pi;
+Pi.init({ version: "2.0", sandbox: true });
+
+let balance = 0, totalKg = 0;
+function show(id){
+  ['home','recycle','market','leader'].forEach(x=>document.getElementById(x).classList.add('hidden'));
+  document.getElementById(id).classList.remove('hidden');
+}
+async function login(){
+  try{
+    const auth = await Pi.authenticate(['username','payments'], onIncompletePaymentFound);
+    document.getElementById('userInfo').innerText = "Welcome @" + auth.user.username;
+    alert("Welcome @" + auth.user.username + " — Pi Login Successful!");
+  }catch(e){ alert("Login failed: " + e.message); }
+}
+function submitRecycle(){
+  const w = parseFloat(document.getElementById('weight').value);
+  const rate = parseFloat(document.getElementById('material').value);
+  if(!w || w<=0){ alert("Enter weight in KG"); return; }
+  const earn = (w * rate).toFixed(2);
+  totalKg += w; balance += parseFloat(earn);
+  document.getElementById('kg').innerText = totalKg;
+  document.getElementById('myKg').innerText = totalKg;
+  document.getElementById('piBal').innerText = balance.toFixed(2);
+  document.getElementById('impact').innerText = Math.floor(totalKg/10) + " Trees Saved • " + (totalKg*1.5).toFixed(1) + " KG CO₂ Saved";
+  document.getElementById('recycleMsg').innerText = "✅ Submitted! You earned " + earn + " π (Testnet Demo). Awaiting admin approval in full version.";
+}
+async function payPi(amount, vendor){
+  try{
+    await Pi.createPayment({ amount: amount, memo: "PiCycle - " + vendor, metadata: { vendor: vendor } }, {
+      onReadyForServerApproval: (paymentId) => { console.log(paymentId); },
+      onReadyForServerCompletion: (paymentId, txid) => { console.log(paymentId, txid); },
+      onCancel: (paymentId) => { alert("Payment cancelled"); },
+      onError: (error) => { alert("Payment error: " + error.message); },
+    });
+    document.getElementById('payMsg').innerText = "✅ Payment to " + vendor + " successful (Testnet Demo)";
+  }catch(e){ alert("Pay with Pi demo: " + e.message); }
+}
+function onIncompletePaymentFound(payment){ console.log("Incomplete:", payment); }
+</script>
+</body>
+  </html>
