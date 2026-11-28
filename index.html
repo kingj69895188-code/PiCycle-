@@ -1,69 +1,68 @@
-
-<p style="font-size:13px;color:#666">Demo: Admin approves, then Pi is credited to your Testnet wallet. In full version, QR Scan + Admin approval required.</p>
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PiCycle - Buy & Sell with Pi</title>
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<style>
+body{font-family:Arial;background:#f5f5f5;margin:0;padding:15px}
+.header{background:#6a1b9a;color:white;padding:20px;border-radius:15px;text-align:center}
+button{background:#ffcc00;border:none;padding:12px 20px;border-radius:10px;font-weight:bold;width:100%;margin-top:10px}
+.card{background:white;padding:15px;border-radius:12px;margin-top:12px;box-shadow:0 2px 5px #ddd}
+.price{color:green;font-weight:bold}
+</style>
+</head>
+<body>
+<div class="header">
+<h2>🔄 PiCycle</h2>
+<p>Buy & Sell with Pi in Port Harcourt</p>
+<p id="user">Not logged in</p>
+<button onclick="login()">Login with Pi</button>
 </div>
 
-<!-- MARKETPLACE -->
-<div id="market" class="card hidden">
-<h2>🛒 PiCycle Marketplace</h2>
-<p>Spend your earned Pi with real vendors in PH.</p>
-<div class="vendor"><div><b>Mama Nkechi Food</b><br><small>Rice + Chicken — 1.2 π</small></div><button onclick="payPi(1.2,'Mama Nkechi Food')">Pay 1.2 π</button></div>
-<div class="vendor"><div><b>King Barbing Salon</b><br><small>Haircut — 0.8 π</small></div><button onclick="payPi(0.8,'King Barbing Salon')">Pay 0.8 π</button></div>
-<div class="vendor"><div><b>Choba Phone Repair</b><br><small>Screen Fix — 3 π</small></div><button onclick="payPi(3,'Choba Phone Repair')">Pay 3 π</button></div>
-<div class="vendor"><div><b>PH Provisions Store</b><br><small>Provisions Pack — 2.5 π</small></div><button onclick="payPi(2.5,'PH Provisions')">Pay 2.5 π</button></div>
-<p id="payMsg"></p>
+<div class="card">
+<h3>🍲 Mama Nkechi Food</h3>
+<p>Delicious local food - Choba</p>
+<p class="price">1.2 π</p>
+<button onclick="pay(1.2,'Mama Nkechi Food')">Buy with Pi</button>
 </div>
 
-<!-- LEADERBOARD -->
-<div id="leader" class="card hidden">
-<h2>🏆 Leaderboard — Port Harcourt</h2>
-<p>1. King Jeremiah — 128 KG — 64 π</p>
-<p>2. Adaeze P. — 95 KG — 47.5 π</p>
-<p>3. Chidi O. — 80 KG — 40 π</p>
-<p>4. You — <span id="myKg">0</span> KG</p>
-<p>Top recyclers get bonus Pi every Sunday + Community Clean-Up invites.</p>
-<button class="btn btn2" onclick="alert('Clean-Up Event: Saturday 8am, Choba Roundabout. Come with your PiCycle App!')">Join Saturday Clean-Up</button>
+<div class="card">
+<h3>💈 King Barbing Salon</h3>
+<p>Fresh cut - Alakahia</p>
+<p class="price">0.8 π</p>
+<button onclick="pay(0.8,'King Barbing Salon')">Buy with Pi</button>
+</div>
+
+<div class="card">
+<h3>📱 Choba Phone Repair</h3>
+<p>Screen & Battery - Choba</p>
+<p class="price">3 π</p>
+<button onclick="pay(3,'Choba Phone Repair')">Buy with Pi</button>
 </div>
 
 <script>
 const Pi = window.Pi;
-Pi.init({ version: "2.0", sandbox: true });
-
-let balance = 0, totalKg = 0;
-function show(id){
-  ['home','recycle','market','leader'].forEach(x=>document.getElementById(x).classList.add('hidden'));
-  document.getElementById(id).classList.remove('hidden');
-}
+Pi.init({ version: "2.0" });
 async function login(){
   try{
     const auth = await Pi.authenticate(['username','payments'], onIncompletePaymentFound);
-    document.getElementById('userInfo').innerText = "Welcome @" + auth.user.username;
-    alert("Welcome @" + auth.user.username + " — Pi Login Successful!");
+    document.getElementById('user').innerText = "Welcome, @" + auth.user.username;
+    alert("Welcome @" + auth.user.username);
   }catch(e){ alert("Login failed: " + e.message); }
 }
-function submitRecycle(){
-  const w = parseFloat(document.getElementById('weight').value);
-  const rate = parseFloat(document.getElementById('material').value);
-  if(!w || w<=0){ alert("Enter weight in KG"); return; }
-  const earn = (w * rate).toFixed(2);
-  totalKg += w; balance += parseFloat(earn);
-  document.getElementById('kg').innerText = totalKg;
-  document.getElementById('myKg').innerText = totalKg;
-  document.getElementById('piBal').innerText = balance.toFixed(2);
-  document.getElementById('impact').innerText = Math.floor(totalKg/10) + " Trees Saved • " + (totalKg*1.5).toFixed(1) + " KG CO₂ Saved";
-  document.getElementById('recycleMsg').innerText = "✅ Submitted! You earned " + earn + " π (Testnet Demo). Awaiting admin approval in full version.";
-}
-async function payPi(amount, vendor){
+async function pay(amount, memo){
   try{
-    await Pi.createPayment({ amount: amount, memo: "PiCycle - " + vendor, metadata: { vendor: vendor } }, {
-      onReadyForServerApproval: (paymentId) => { console.log(paymentId); },
-      onReadyForServerCompletion: (paymentId, txid) => { console.log(paymentId, txid); },
-      onCancel: (paymentId) => { alert("Payment cancelled"); },
-      onError: (error) => { alert("Payment error: " + error.message); },
+    await Pi.createPayment({amount: amount, memo: memo, metadata: {item: memo}}, {
+      onReadyForServerApproval: function(id){ alert("Payment ready: "+id); },
+      onReadyForServerCompletion: function(id, txid){ alert("Payment complete!"); },
+      onCancel: function(id){ alert("Cancelled"); },
+      onError: function(e){ alert("Error: "+e.message); },
     });
-    document.getElementById('payMsg').innerText = "✅ Payment to " + vendor + " successful (Testnet Demo)";
-  }catch(e){ alert("Pay with Pi demo: " + e.message); }
+  }catch(e){ alert(e.message); }
 }
-function onIncompletePaymentFound(payment){ console.log("Incomplete:", payment); }
+function onIncompletePaymentFound(p){ console.log(p); }
 </script>
 </body>
   </html>
